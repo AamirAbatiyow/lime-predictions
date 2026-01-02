@@ -90,8 +90,8 @@ for i in range(5, len(df)):
             "three_pt_pct_avg_last_5": float(avg_three_pt_pct),
             "ft_pct_avg_last_5": float(avg_ft_pct),
             "minutes_avg_last_5": float(avg_minutes),
-            "last_game_pts": last_game_pts,
-            "last_game_fga": last_game_fga,
+            #"last_game_pts": last_game_pts,
+            #"last_game_fga": last_game_fga,
             "last_game_minutes": last_game_minutes
         },
         "game_context": {
