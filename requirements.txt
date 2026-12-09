@@ -1,5 +1,6 @@
 lime==0.2.0.1
 matplotlib==3.10.6
+nba-api==1.5.2
 numpy==2.3.3
 pandas==2.3.3
 scikit-learn==1.7.2

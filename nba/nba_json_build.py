@@ -4,6 +4,9 @@ import pandas as pd
 import json
 from datetime import datetime
 import numpy as np
+from pathlib import Path
+
+DATA_DIR = Path(__file__).parent / "data"
 
 # -------------------------
 # 1. Find player ID
@@ -111,7 +114,8 @@ for i in range(5, len(df)):
 # -------------------------
 # 6. Save JSON
 # -------------------------
-with open('lebron_games.json', 'w') as f:
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+with open(DATA_DIR / 'lebron_games.json', 'w') as f:
     json.dump(samples, f, indent=4)
 
 print("✅ JSON file created with last game, last 5 avg, and opponent context!")

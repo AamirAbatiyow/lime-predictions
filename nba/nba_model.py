@@ -11,7 +11,11 @@ import matplotlib.pyplot as plt
 # -----------------------------
 # Load and flatten JSON dataset
 # -----------------------------
-with open('lebron_games.json', 'r') as f:
+from pathlib import Path
+
+DATA_DIR = Path(__file__).parent / "data"
+
+with open(DATA_DIR / 'lebron_games.json', 'r') as f:
     data = json.load(f)
 
 records = []
@@ -124,4 +128,4 @@ for label in exp.available_labels():
 # -----------------------------
 # Save XGBoost model
 # -----------------------------
-clf.save_model("lebron_model.json")
+clf.save_model(str(DATA_DIR / "lebron_model.json"))
