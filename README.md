@@ -1,61 +1,119 @@
 # LIME Predictions
 
-Research project exploring **model explainability** on the classic Iris classification task.
+Research project exploring **model explainability** using **[LIME](https://github.com/marcotcr/lime)** (Local Interpretable Model-agnostic Explanations) with **XGBoost** classification.
 
-The pipeline trains classifiers on small Iris dataset splits, evaluates a held-out test row in each split, and uses **[LIME](https://github.com/marcotcr/lime)** (*Local Interpretable Model-agnostic Explanations*) to visualize which features pushed incorrect predictions toward the wrong class.
-
-Primary model: **XGBoost**. Baseline comparison: **Logistic Regression**.
-
----
-
-## Project goals
-
-1. Measure how often XGBoost / Logistic Regression misclassify a held-out Iris sample across many small balanced splits.
-2. Rank feature importance across those runs.
-3. Generate LIME plots only for **incorrect** predictions, so failed cases are easy to inspect.
-4. Optionally drop features (for example `SepalWidthCm`) to study how feature ablation changes accuracy and explanations.
+**Authors:** Aamir Abatiyow & Payton Mosbey  
+**University of Central Missouri** | December 2025
 
 ---
 
-## Repository layout
+## Project Overview
 
-```text
-lime-predictions/
-├── README.md
-├── requirements.txt
-├── data/
-│   ├── raw/
-│   │   └── iris.csv                 # Original Iris table
-│   └── processed/
-│       ├── iris_datasets_5.json     # 5 balanced splits
-│       ├── iris_datasets_10.json    # 10 balanced splits
-│       └── iris_datasets_15.json    # 15 balanced splits (default)
-├── src/
-│   ├── build_datasets.py            # CSV → JSON split builder
-│   ├── xgb_lime_analysis.py         # XGBoost + LIME
-│   └── lr_lime_analysis.py          # Logistic Regression + LIME
-└── outputs/
-    ├── xgb/lime_plots/              # XGBoost LIME plots
-    └── lr/
-        ├── lime_plots/              # Logistic Regression LIME plots
-        └── legacy_dual_plots/       # Earlier dual-overlay LR experiments
+This repository contains two applications of LIME for model explainability:
+
+1. **Iris Classification** — Foundational research on the classic Iris dataset, exploring how LIME explains XGBoost and Logistic Regression predictions.
+
+2. **NBA Performance Predictions** — Application of LIME to predict and explain NBA player performance classification using LeBron James' 2024–25 regular season data.
+
+---
+
+## NBA Performance Predictions
+
+The primary application uses LIME analysis with XGBoost to predict NBA player performance based on rolling statistics. Performance is classified into four tiers:
+
+| Tier | Points |
+|------|--------|
+| **Elite** | 30+ points |
+| **High** | 20–29 points |
+| **Medium** | 10–19 points |
+| **Low** | <10 points |
+
+### Data Pipeline
+
+The pipeline fetches player game logs from the NBA API and constructs features including:
+
+- **Rolling averages (last 5 games):** points, field goal attempts, field goal %, 3-point makes, 3-point %, free throw %, minutes
+- **Game context:** home/away, days rest, back-to-back flag, game number in season
+- **Opponent context:** opponent team
+
+### Key Findings
+
+Through iterative LIME analysis on incorrect predictions, accuracy was improved by identifying and removing misleading features:
+
+| Trial | Features Removed | Test Accuracy | Prediction |
+|-------|-----------------|---------------|------------|
+| 1 | None (baseline) | 46% | Incorrect (Elite vs Medium) |
+| 2 | `last_game_points` | 54% | Incorrect (Elite vs Medium) |
+| 3 | `last_game_points`, `last_game_field_goal_attempts` | 69% | Correct (Medium) |
+
+This demonstrates how LIME can guide feature engineering by revealing which features hurt prediction accuracy.
+
+### Usage
+
+```bash
+# Fetch fresh data from NBA API (optional)
+python nba/nba_json_build.py
+
+# Train model and generate LIME explanations
+python nba/nba_model.py
 ```
 
 ---
 
-## Method (short)
+## Iris Classification (Research Foundation)
+
+The Iris analysis trains classifiers on small dataset splits, evaluates held-out samples, and uses LIME to visualize which features pushed incorrect predictions toward the wrong class.
+
+### Method
 
 For each dataset in a processed JSON file:
 
 | Step | Detail |
 |------|--------|
-| Features | `SepalLengthCm`, `SepalWidthCm`, `PetalLengthCm`, `PetalWidthCm` (any listed features can be dropped) |
+| Features | `SepalLengthCm`, `SepalWidthCm`, `PetalLengthCm`, `PetalWidthCm` |
 | Label | `Species` → encoded with `LabelEncoder` |
-| Train / test | Train on all rows except the last; test on the last row |
+| Train/Test | Train on all rows except the last; test on the last row |
 | Models | `XGBClassifier` or `LogisticRegression` |
 | Explain | On misclassifications, fit `LimeTabularExplainer` and save a contribution bar chart |
 
-This leave-one-out-style holdout per split is intentional for local explanation work: each run produces one concrete prediction you can inspect with LIME.
+### Usage
+
+```bash
+# Run XGBoost + LIME analysis
+python src/xgb_lime_analysis.py
+
+# Run Logistic Regression baseline
+python src/lr_lime_analysis.py
+
+# Rebuild dataset splits (optional)
+python src/build_datasets.py --num-datasets 15 --samples-per-species 10
+```
+
+---
+
+## Repository Layout
+
+```text
+lime-predictions/
+├── README.md
+├── requirements.txt
+├── nba/                           # NBA Performance Predictions
+│   ├── nba_json_build.py          # Data pipeline (fetches from NBA API)
+│   ├── nba_model.py               # XGBoost + LIME training/explanation
+│   └── data/
+│       ├── lebron_games.json      # Training data (LeBron 2024-25 season)
+│       └── lebron_model.json      # Trained XGBoost model
+├── src/                           # Iris Classification (research foundation)
+│   ├── build_datasets.py          # CSV → JSON split builder
+│   ├── xgb_lime_analysis.py       # XGBoost + LIME
+│   └── lr_lime_analysis.py        # Logistic Regression + LIME
+├── data/
+│   ├── raw/iris.csv               # Original Iris table
+│   └── processed/                 # Balanced splits (5, 10, 15 datasets)
+└── outputs/
+    ├── xgb/lime_plots/            # XGBoost LIME plots
+    └── lr/lime_plots/             # Logistic Regression LIME plots
+```
 
 ---
 
@@ -71,76 +129,31 @@ Run all commands from the **repository root**.
 
 ---
 
-## Usage
-
-### 1. (Optional) Rebuild dataset splits
-
-```bash
-python src/build_datasets.py \
-  --num-datasets 15 \
-  --samples-per-species 10 \
-  --output data/processed/iris_datasets_15.json
-```
-
-### 2. Run XGBoost + LIME (default research path)
-
-```bash
-python src/xgb_lime_analysis.py
-```
-
-Useful flags:
-
-```bash
-# Keep all features
-python src/xgb_lime_analysis.py --drop-features
-
-# Drop multiple features
-python src/xgb_lime_analysis.py --drop-features SepalWidthCm SepalLengthCm
-
-# Use a different JSON split file
-python src/xgb_lime_analysis.py --json data/processed/iris_datasets_10.json
-
-# Preserve existing plots instead of clearing outputs/xgb/lime_plots
-python src/xgb_lime_analysis.py --keep-old-plots
-```
-
-### 3. Run Logistic Regression baseline
-
-```bash
-python src/lr_lime_analysis.py
-```
-
-Plots are written to `outputs/lr/lime_plots/`.
-
----
-
-## Outputs
-
-- **Console:** average accuracy across splits and mean feature importances.
-- **Plots:** one PNG per misclassified dataset, named like `dataset_3_lime.png`.
-  - Green bars: features that supported the predicted class.
-  - Red bars: features that opposed the predicted class.
-
-Example XGBoost plots from a prior run are already under `outputs/xgb/lime_plots/`.
-
----
-
 ## Dependencies
 
 | Package | Role |
 |---------|------|
 | `xgboost` | Gradient-boosted classifier |
-| `scikit-learn` | Label encoding + Logistic Regression baseline |
+| `scikit-learn` | Label encoding, train/test split, Logistic Regression |
 | `lime` | Local model explanations |
 | `pandas` / `numpy` | Data loading and numerics |
 | `matplotlib` | LIME plot rendering |
-
-Exact pinned versions live in `requirements.txt`.
+| `nba-api` | NBA statistics API (for NBA project) |
 
 ---
 
-## Notes / limitations
+## Conclusion
 
-- Splits are small by design; metrics are for interpretability experiments, not production benchmarking.
-- LIME explanations are local to one instance and one model fit — they are not global causal claims.
-- `outputs/lr/legacy_dual_plots/` preserves an earlier dual-overlay visualization style and is not regenerated by the current scripts.
+This research demonstrates that LIME can effectively guide feature engineering by revealing which features hurt prediction accuracy. By iteratively removing features that LIME identifies as pushing predictions in the wrong direction, model accuracy can be significantly improved.
+
+Key takeaways:
+- Use LIME primarily on **incorrect** predictions to identify problematic features
+- Not all features that appear unhelpful should be removed — always verify with accuracy testing
+- The pursuit of perfection is impossible; the goal should be **improvement**
+
+---
+
+## References
+
+- GeeksforGeeks. "Linear Regression in Machine Learning." Sept 2018.
+- GeeksforGeeks. "XGBClassifier." June 2025.
